@@ -77,6 +77,10 @@ public sealed class EnemApiQuestion
     public string CorrectAlternative { get; set; } = default!;
     public string AlternativesIntroduction { get; set; } = default!;
     public List<EnemApiAlternative> Alternatives { get; set; } = [];
+
+    // Campo do fork enem-api-ia: resolução gerada por IA, em Markdown com LaTeX (\(...\) e \[...\]).
+    // Vem null quando a questão não tem resolução aprovada.
+    public string? Resolucao { get; set; }
 }
 
 public sealed class EnemApiAlternative

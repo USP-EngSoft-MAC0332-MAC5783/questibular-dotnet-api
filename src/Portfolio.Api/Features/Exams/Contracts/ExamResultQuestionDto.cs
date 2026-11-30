@@ -12,4 +12,7 @@ public record ExamResultQuestionDto(
     string? SelectedAlternative, // Pode ser nulo se o aluno não respondeu
     bool IsCorrect,
     string AlternativesIntroduction,
-    IEnumerable<AlternativeDto> Alternatives);
+    IEnumerable<AlternativeDto> Alternatives,
+    // Resolução gerada por IA (fork enem-api-ia), repassada sem alteração para a tela de revisão.
+    // Opcional e no final para não quebrar quem já cria este DTO sem ela.
+    string? Resolucao = null);

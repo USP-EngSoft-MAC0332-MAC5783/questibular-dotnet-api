@@ -353,7 +353,8 @@ public sealed class ExamFacade : IExamFacade
                 SelectedAlternative: selected,
                 IsCorrect: isCorrect,
                 AlternativesIntroduction: q.AlternativesIntroduction,
-                Alternatives: q.Alternatives.Select(a => new AlternativeDto(a.Letter, a.Text, a.File, a.IsCorrect))
+                Alternatives: q.Alternatives.Select(a => new AlternativeDto(a.Letter, a.Text, a.File, a.IsCorrect)),
+                Resolucao: q.Resolucao // resolução por IA (fork enem-api-ia), exibida na revisão
             ));
         }
 
@@ -845,7 +846,8 @@ public sealed class ExamFacade : IExamFacade
                 SelectedAlternative: selected,
                 IsCorrect: isCorrect,
                 AlternativesIntroduction: q.AlternativesIntroduction,
-                Alternatives: q.Alternatives.Select(a => new AlternativeDto(a.Letter, a.Text, a.File, a.IsCorrect))
+                Alternatives: q.Alternatives.Select(a => new AlternativeDto(a.Letter, a.Text, a.File, a.IsCorrect)),
+                Resolucao: q.Resolucao // resolução por IA (fork enem-api-ia), exibida na revisão
             ));
         }
 
