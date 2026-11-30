@@ -15,4 +15,6 @@ public record ExamResultQuestionDto(
     IEnumerable<AlternativeDto> Alternatives,
     // Resolução gerada por IA (fork enem-api-ia), repassada sem alteração para a tela de revisão.
     // Opcional e no final para não quebrar quem já cria este DTO sem ela.
-    string? Resolucao = null);
+    string? Resolucao = null,
+    // Subtópicos da questão (fork enem-api-ia), usados no índice de dificuldades do "Meu desempenho".
+    IEnumerable<string>? Subtopicos = null);
