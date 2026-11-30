@@ -81,6 +81,10 @@ public sealed class EnemApiQuestion
     // Campo do fork enem-api-ia: resolução gerada por IA, em Markdown com LaTeX (\(...\) e \[...\]).
     // Vem null quando a questão não tem resolução aprovada.
     public string? Resolucao { get; set; }
+
+    // Campo do fork enem-api-ia: de 1 a 4 IDs de subtópico (ex.: "MAT_PROBABILIDADE").
+    // Vem null quando a questão não tem classificação aprovada.
+    public List<string>? Subtopicos { get; set; }
 }
 
 public sealed class EnemApiAlternative
