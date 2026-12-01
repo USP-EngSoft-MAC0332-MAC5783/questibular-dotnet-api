@@ -97,6 +97,15 @@ public static class MappingConfig
             .MapWith(src => TeacherClass.Reconstitute(src.Id, src.TeacherId, src.Code, src.CreatedAt));
 
         TypeAdapterConfig<TeacherClass, TeacherClassDbModel>.NewConfig();
+
+        // ── PASSWORD RESET TOKEN ───────────────────────────────────────
+        TypeAdapterConfig<PasswordResetToken, PasswordResetTokenDbModel>.NewConfig();
+
+        TypeAdapterConfig<PasswordResetTokenDbModel, PasswordResetToken>.NewConfig()
+            .MapWith(src => PasswordResetToken.Reconstitute(
+                src.Id, src.UserId, src.TokenHash,
+                src.ExpiresAt, src.UsedAt, src.CreatedAt
+            ));
     }
 
     /// <summary>

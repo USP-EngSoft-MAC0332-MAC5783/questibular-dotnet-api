@@ -174,4 +174,14 @@ public sealed class User : EntityMetadata
             ? TeacherClass.NormalizeCode(classCode)
             : null;
     }
+
+    public void ResetPassword(string newPasswordHash)
+    {
+        if (string.IsNullOrWhiteSpace(newPasswordHash))
+            throw new ArgumentException("O hash da nova senha é obrigatório.", nameof(newPasswordHash));
+
+        PasswordHash = newPasswordHash;
+        AccessFailedCount = 0;
+        LockoutEnd = null;
+    }
 }

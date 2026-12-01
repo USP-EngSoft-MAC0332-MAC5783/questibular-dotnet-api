@@ -15,6 +15,7 @@ internal sealed class PortfolioDbContext : DbContext
     public DbSet<ExamDbModel> Exams                 => Set<ExamDbModel>();
     public DbSet<ExamAttemptDbModel> ExamAttempts   => Set<ExamAttemptDbModel>();
     public DbSet<TeacherClassDbModel> TeacherClasses => Set<TeacherClassDbModel>();
+    public DbSet<PasswordResetTokenDbModel> PasswordResetTokens => Set<PasswordResetTokenDbModel>();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PortfolioDbContext"/> class
