@@ -6,9 +6,14 @@ public static class DomainEventsExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+        services.AddSingleton<DomainEventDispatcher>();
+        services.AddSingleton<IDomainEventDispatcher>(sp => sp.GetRequiredService<DomainEventDispatcher>());
+        services.AddHostedService<DomainEventProcessorWorker>();
 
         services.AddScoped<IDomainEventHandler<UserRegisteredEvent>, SendWelcomeEmailHandler>();
+
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<IDomainEventHandler<PasswordResetRequestedEvent>, SendPasswordResetEmailHandler>();
 
         return services;
     }

@@ -8,6 +8,7 @@ global using Npgsql;
 
 global using Portfolio.DataAccess.Models;
 global using Portfolio.DataAccess.Postgres;
+global using Portfolio.DataAccess.Postgres.Configurations;
 global using Portfolio.DataAccess.Postgres.Repositories;
 
 global using Portfolio.Domain.Entities;
