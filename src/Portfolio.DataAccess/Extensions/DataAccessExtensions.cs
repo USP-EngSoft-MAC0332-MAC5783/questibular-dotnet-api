@@ -40,6 +40,8 @@ public static class DataAccessExtensions
         services.AddScoped<ITeacherStudentRepository, PostgresTeacherStudentRepository>();
         services.AddScoped<ITeacherClassRepository, PostgresTeacherClassRepository>();
 
+        services.AddScoped<IPasswordResetTokenRepository, PostgresPasswordResetTokenRepository>();
+
         return services;
     }
 }

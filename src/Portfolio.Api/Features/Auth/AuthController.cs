@@ -104,6 +104,24 @@ public sealed class AuthController : BaseApiController<AuthController>
         return NoContent();
     }
 
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken ct)
+    {
+        await _authFacade.RequestPasswordResetAsync(request.Email, GetClientIp(), ct);
+        return Ok(new { message = "Se o e-mail estiver cadastrado, você receberá as instruções para redefinir sua senha." });
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken ct)
+    {
+        var result = await _authFacade.ResetPasswordAsync(request.Token, request.NewPassword, GetClientIp(), ct);
+        return result.Succeeded
+            ? Ok(new { message = "Senha redefinida com sucesso." })
+            : BadRequest(BuildProblem("Falha ao redefinir senha", result.ErrorMessage!, 400));
+    }
+
     private string? GetClientIp() => HttpContext.Connection.RemoteIpAddress?.ToString();
 
     private static ProblemDetails BuildProblem(string title, string detail, int status)

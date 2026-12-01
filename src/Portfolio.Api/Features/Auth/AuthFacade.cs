@@ -3,12 +3,14 @@ namespace Portfolio.Api.Features.Auth;
 public sealed partial class AuthFacade : IAuthFacade
 {
     private const int MaxFailedAttempts = 5;
+    private static readonly TimeSpan PasswordResetTokenDuration = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
     private const string TwoFactorIssuer = "Portfolio.Api";
 
     private readonly IUserRepository _userRepository;
     private readonly ITeacherClassRepository _teacherClassRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
+    private readonly IPasswordResetTokenRepository _passwordResetTokenRepository;
     private readonly IPasswordHasher _passwordHasher;
     private readonly ITokenGenerator _tokenGenerator;
     private readonly ITotpProvider _totp;
@@ -21,6 +23,7 @@ public sealed partial class AuthFacade : IAuthFacade
         IUserRepository userRepository,
         ITeacherClassRepository teacherClassRepository,
         IRefreshTokenRepository refreshTokenRepository,
+        IPasswordResetTokenRepository passwordResetTokenRepository,
         IPasswordHasher passwordHasher,
         ITokenGenerator tokenGenerator,
         ITotpProvider totp,
@@ -32,6 +35,7 @@ public sealed partial class AuthFacade : IAuthFacade
         _userRepository = userRepository ?? throw new ArgumentNullException(nameof(userRepository));
         _teacherClassRepository = teacherClassRepository ?? throw new ArgumentNullException(nameof(teacherClassRepository));
         _refreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
+        _passwordResetTokenRepository = passwordResetTokenRepository ?? throw new ArgumentNullException(nameof(passwordResetTokenRepository));
         _passwordHasher = passwordHasher ?? throw new ArgumentNullException(nameof(passwordHasher));
         _tokenGenerator = tokenGenerator ?? throw new ArgumentNullException(nameof(tokenGenerator));
         _totp = totp ?? throw new ArgumentNullException(nameof(totp));
@@ -273,6 +277,70 @@ public sealed partial class AuthFacade : IAuthFacade
         LogTwoFactorDisabled(userId);
     }
 
+    public async Task RequestPasswordResetAsync(string email, string? ip, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return;
+
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+        var user = await _userRepository.GetByEmailAsync(normalizedEmail, ct);
+
+        // Retorna silenciosamente se o e-mail não existir (evita enumeração de usuários)
+        if (user is null) return;
+
+        var now = _clock.UtcNow;
+        var expiresAt = now.Add(PasswordResetTokenDuration);
+
+        var rawToken = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))
+            .Replace('+', '-').Replace('/', '_').TrimEnd('=');
+
+        var tokenHash = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(rawToken)));
+
+        await _passwordResetTokenRepository.InvalidateAllForUserAsync(user.Id, now, ct);
+
+        var resetToken = PasswordResetToken.Create(user.Id, tokenHash, expiresAt, now);
+        await _passwordResetTokenRepository.AddAsync(resetToken, ct);
+
+        LogPasswordResetRequested(user.Id, ip ?? "unknown");
+
+        await _eventDispatcher.DispatchAsync(
+            new PasswordResetRequestedEvent(user.Id, user.Email, user.Name, rawToken, expiresAt, now), ct);
+    }
+
+    public async Task<AuthResult> ResetPasswordAsync(string token, string newPassword, string? ip, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(newPassword))
+            return AuthResult.Fail("Token e nova senha são obrigatórios.");
+
+        if (newPassword.Length < 8)
+            return AuthResult.Fail("A nova senha deve ter no mínimo 8 caracteres.");
+
+        var tokenHash = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token.Trim())));
+
+        var stored = await _passwordResetTokenRepository.GetByHashAsync(tokenHash, ct);
+        var now = _clock.UtcNow;
+
+        if (stored is null || !stored.IsValidAt(now))
+            return AuthResult.Fail("Token de recuperação inválido ou expirado.");
+
+        var user = await _userRepository.GetByIdAsync(stored.UserId, ct);
+        if (user is null)
+            return AuthResult.Fail("Usuário não encontrado.");
+
+        user.ResetPassword(_passwordHasher.Hash(newPassword));
+        await _userRepository.UpdateAsync(user, ct);
+
+        stored.MarkAsUsed(now);
+        await _passwordResetTokenRepository.UpdateAsync(stored, ct);
+
+        // Revoga sessões ativas por segurança
+        await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, ip, now, ct);
+
+        LogPasswordResetCompleted(user.Id, ip ?? "unknown");
+        return AuthResult.Success(string.Empty, string.Empty, now, now, user);
+    }
+
     private async Task<AuthResult> IssueTokensAsync(User user, string? ip, CancellationToken ct, RefreshTokenResult? existingRefresh = null)
     {
         var access = _tokenGenerator.GenerateAccessToken(user);
@@ -317,5 +385,10 @@ public sealed partial class AuthFacade : IAuthFacade
 
     [LoggerMessage(Level = LogLevel.Information, Message = "2FA desativado para {UserId}")]
     private partial void LogTwoFactorDisabled(string userId);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Recuperação de senha solicitada para {UserId} de {Ip}")]
+    private partial void LogPasswordResetRequested(string userId, string ip);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Senha redefinida com sucesso para {UserId} de {Ip}")]
+    private partial void LogPasswordResetCompleted(string userId, string ip);
     #endregion
 }

@@ -22,12 +22,21 @@ services:
       Jwt__Secret: ${JWT_SECRET}
       Jwt__Issuer: ${JWT_ISSUER}
       Jwt__Audience: ${JWT_AUDIENCE}
+      Smtp__Host: mailpit
+      Smtp__Port: 1025
     volumes:
       - ~/.aws:/root/.aws:ro
       - ./certs:/app/certs:ro
     networks:
       - portfolio-network
       - db-net
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    networks:
+      - portfolio-network
 
 networks:
   portfolio-network:
