@@ -116,7 +116,9 @@ jobs:
             -c Release \
             -o ./publish \
             --no-restore \
-            -p:Version=${{ steps.get_version.outputs.VERSION }}
+            -p:Version=${{ steps.get_version.outputs.VERSION }} \
+            -p:DebugType=none \
+            -p:DebugSymbols=false
 
       # 3. Create the distribution package
       - name: Create Artifact
@@ -136,3 +138,28 @@ jobs:
           files: |
             api-v${{ steps.get_version.outputs.VERSION }}.tar.gz
             api-v${{ steps.get_version.outputs.VERSION }}.tar.gz.sha256
+
+  # ─────────────────────────────────────────────────────────────
+  # JOB 3 — Trigger Deploy on Alpine KVM
+  # ─────────────────────────────────────────────────────────────
+  deploy:
+    name: Deploy to KVM
+    needs: package-and-release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Trigger Deployment Webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.DEPLOY_WEBHOOK_SECRET }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          PAYLOAD="{\"tag\":\"$VERSION\",\"repository\":\"${{ github.repository }}\"}"
+          SIGNATURE="sha256=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | awk '{print $2}')"
+
+          curl --fail-with-body -sS -X POST "$WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Hub-Signature-256: $SIGNATURE" \
+            -d "$PAYLOAD"
