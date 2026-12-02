@@ -159,7 +159,7 @@ jobs:
           PAYLOAD="{\"tag\":\"$VERSION\",\"repository\":\"${{ github.repository }}\"}"
           SIGNATURE="sha256=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | awk '{print $2}')"
 
-          curl --fail-with-body -sS -X POST "$WEBHOOK_URL" \
+          curl -g --fail-with-body -sS -X POST "$WEBHOOK_URL" \
             -H "Content-Type: application/json" \
             -H "X-Hub-Signature-256: $SIGNATURE" \
             -d "$PAYLOAD"
