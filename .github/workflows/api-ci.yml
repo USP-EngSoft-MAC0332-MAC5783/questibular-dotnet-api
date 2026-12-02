@@ -157,9 +157,20 @@ jobs:
           VERSION: ${{ github.ref_name }}
         run: |
           PAYLOAD="{\"tag\":\"$VERSION\",\"repository\":\"${{ github.repository }}\"}"
-          SIGNATURE="sha256=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | awk '{print $2}')"
+          SIGNATURE="$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | awk '{print $2}')"
 
-          curl -g --fail-with-body -sS -X POST "$WEBHOOK_URL" \
+          RESPONSE=$(curl -g --fail-with-body -sS -X POST "$WEBHOOK_URL" \
             -H "Content-Type: application/json" \
             -H "X-Hub-Signature-256: $SIGNATURE" \
-            -d "$PAYLOAD"
+            -d "$PAYLOAD")
+
+          echo "$RESPONSE"
+          if echo "$RESPONSE" | grep -q "Hook rules were not satisfied"; then
+            echo "Erro: Webhook rejeitou as regras (verifique assinatura ou formato da tag)."
+            exit 1
+          fi
+
+      - name: Verify External Health Check
+        run: |
+          sleep 5
+          curl --fail-with-body -sSL http://187.53.108.50/health
