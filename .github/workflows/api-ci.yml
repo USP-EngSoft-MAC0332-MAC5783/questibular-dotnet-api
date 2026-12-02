@@ -173,4 +173,4 @@ jobs:
       - name: Verify External Health Check
         run: |
           sleep 5
-          curl --fail-with-body -sSL http://187.53.108.50/health
+          curl --fail-with-body -sSL https://questibular.tech/health
